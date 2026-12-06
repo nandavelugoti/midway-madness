@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midway of Madness</title>
+<style>
+  :root {
+    --bg: #110e17;
+    --panel: #1a1524;
+    --panel2: #221c2f;
+    --line: #342b45;
+    --line-bright: #564873;
+    --text: #eae4f2;
+    --mute: #968ca8;
+    --gold: #e8bd5c;
+    --antique: #df8241;
+    --relic: #74aee8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, sans-serif; }
+
+  .layout { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
+
+  /* Left 60%: three icon-only rows */
+  .left {
+    width: 60%;
+    height: 100%;
+    overflow-y: auto;
+    padding: 14px 18px 24px;
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .topbar h1 { margin: 0; font-size: 16px; color: var(--gold); letter-spacing: .4px; white-space: nowrap; }
+  .topbar input {
+    flex: 1;
+    min-width: 160px;
+    max-width: 300px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .topbar input:focus { outline: none; border-color: var(--gold); }
+  .filter-pill {
+    font-size: 11px;
+    color: var(--gold);
+    background: rgba(232, 189, 92, .12);
+    border: 1px solid rgba(232, 189, 92, .35);
+    padding: 3px 8px;
+    border-radius: 999px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-pill.show { display: inline-flex; }
+  .filter-pill button {
+    background: none; border: none; color: var(--gold); cursor: pointer; padding: 0; font-size: 13px; line-height: 1;
+  }
+
+  .section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px 12px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .sec-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--mute);
+  }
+  .sec-title.a { color: var(--antique); }
+  .sec-title.b { color: var(--gold); }
+  .sec-title.r { color: var(--relic); }
+  .sec-count { font-size: 11px; color: var(--mute); }
+
+  .icon-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tile {
+    position: relative;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: var(--panel2);
+    cursor: pointer;
+    overflow: hidden;
+    flex: none;
+    transition: transform .1s ease, border-color .12s ease, box-shadow .12s ease;
+  }
+  .tile:hover { transform: translateY(-1px); border-color: var(--line-bright); z-index: 2; }
+  .tile.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(232, 189, 92, .35); z-index: 3; }
+
+  .tile.hero { width: 72px; height: 42px; }
+  .tile.item { width: 56px; height: 42px; }
+  .tile.flex { opacity: .78; border-style: dashed; border-color: #3d3452; }
+  .tile.flex.sel { opacity: 1; border-style: solid; border-color: var(--gold); }
+  .tile.excl {
+    border-color: #5eead4;
+    box-shadow: 0 0 8px rgba(94, 234, 212, .35);
+  }
+  .tile.excl::after {
+    content: "★";
+    position: absolute;
+    top: 1px; right: 2px;
+    font-size: 9px;
+    line-height: 1;
+    color: #5eead4;
+    text-shadow: 0 1px 2px #000;
+    pointer-events: none;
+  }
+  .tile.excl.sel {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 0 12px rgba(232, 189, 92, .45);
+  }
+
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .fb {
+    width: 100%; height: 100%;
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    color: var(--mute);
+    background: linear-gradient(145deg, #272038, #1c1728);
+  }
+  .tile.all-tile {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; letter-spacing: .6px;
+    color: var(--gold);
+    background: linear-gradient(145deg, #2d243f, #1d1729);
+    border-color: var(--line);
+  }
+  .tile.all-tile.sel { border-color: var(--gold); }
+
+  /* Right 40%: details + build tree */
+  .right {
+    width: 40%;
+    height: 100%;
+    overflow-y: auto;
+    padding: 16px 18px 28px;
+    background: #15111d;
+  }
+  .empty { color: var(--mute); margin-top: 40px; text-align: center; }
+
+  .detail-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-ico {
+    width: 68px; height: 50px;
+    border-radius: 7px;
+    border: 1px solid var(--line-bright);
+    background: var(--panel2);
+    object-fit: cover;
+    flex: none;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 18px; color: var(--mute);
+  }
+  .detail-meta { min-width: 0; flex: 1; }
+  .detail-name { margin: 0 0 4px; font-size: 17px; line-height: 1.2; }
+  .detail-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cost { color: var(--gold); font-weight: 700; font-size: 13px; }
+  .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; padding: 1px 7px; border-radius: 999px; border: 1px solid; }
+  .tag.a { color: var(--antique); border-color: rgba(223, 130, 65, .5); }
+  .tag.r { color: var(--relic); border-color: rgba(116, 174, 232, .5); }
+  .tag.ex { color: #5eead4; border-color: rgba(94, 234, 212, .55); }
+  .tag.c { color: var(--mute); border-color: var(--line-bright); }
+
+  .back-btn {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--mute);
+    font-size: 11px; padding: 3px 8px; border-radius: 5px; cursor: pointer; margin-bottom: 10px;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--gold); }
+
+  .lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--mute);
+    margin: 14px 0 6px;
+  }
+  ul.stats { margin: 0; padding-left: 16px; color: var(--text); }
+  ul.stats li { margin: 2px 0; }
+  .desc { color: #c7bfd6; white-space: pre-line; margin: 8px 0 0; }
+  .lore { color: #7e7494; font-style: italic; font-size: 12px; margin-top: 12px; }
+
+  /* Build Tree */
+  .routes-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .route-btn {
+    background: var(--panel2); border: 1px solid var(--line); color: var(--mute);
+    font-size: 11px; padding: 2px 8px; border-radius: 5px; cursor: pointer;
+  }
+  .route-btn.on { color: var(--gold); border-color: var(--gold); }
+
+  .tree-wrap {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 8px;
+    overflow-x: auto;
+  }
+  .tree {
+    display: inline-flex;
+    min-width: 100%;
+    justify-content: center;
+  }
+  .t-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  .t-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    cursor: pointer;
+    min-width: 44px;
+    transition: border-color .12s ease;
+  }
+  .t-card:hover { border-color: var(--gold); }
+  .t-card.root { border-color: var(--gold); }
+  .t-card.scroll { cursor: default; border-style: dashed; opacity: .9; }
+  .t-card.scroll:hover { border-color: var(--line); }
+  .t-card img, .t-card .t-fb {
+    width: 44px; height: 32px; border-radius: 4px; object-fit: cover; display: block;
+  }
+  .t-card .t-fb {
+    display: grid; place-items: center; font-size: 9px; font-weight: 700;
+    color: var(--mute); background: #191423;
+  }
+  .t-card.scroll .t-fb { color: var(--gold); background: rgba(232, 189, 92, .1); }
+  .t-cost { font-size: 10px; color: var(--gold); font-weight: 600; line-height: 1.1; }
+
+  .t-children {
+    display: flex;
+    justify-content: center;
+    padding-top: 14px;
+    position: relative;
+  }
+  /* vertical stem down from parent */
+  .t-children::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 50%;
+    width: 1px; height: 7px;
+    background: var(--line-bright);
+  }
+  .t-branch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    padding: 7px 4px 0;
+  }
+  /* vertical stem up to horizontal bar */
+  .t-branch::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 50%;
+    width: 1px; height: 7px;
+    background: var(--line-bright);
+  }
+  /* horizontal connector bar across siblings */
+  .t-branch::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: var(--line-bright);
+  }
+  .t-branch:first-child::after { left: 50%; }
+  .t-branch:last-child::after { right: 50%; }
+  .t-branch:only-child::after { display: none; }
+
+  .mini-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mini-tile {
+    width: 46px; height: 34px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    padding: 0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .mini-tile.hero { width: 56px; height: 32px; }
+  .mini-tile:hover { border-color: var(--gold); }
+  .mini-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini-tile .fb { width: 100%; height: 100%; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--mute); }
+
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; height: auto; overflow: visible; }
+    .left, .right { width: 100%; height: auto; overflow: visible; border-right: none; }
+    .right { border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <section class="left">
+    <div class="topbar">
+      <h1>Midway of Madness</h1>
+      <input id="q" placeholder="Filter by name…">
+      <span class="filter-pill" id="heroPill">
+        <span id="heroPillName"></span>
+        <button id="clearHero" title="Show all heroes">&times;</button>
+      </span>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <span class="sec-title">Heroes</span>
+        <span class="sec-count" id="heroCount"></span>
+      </div>
+      <div class="icon-grid" id="heroesRow"></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <span class="sec-title a">Antiques</span>
+        <span class="sec-count" id="antiqueCount"></span>
+      </div>
+      <div class="icon-grid" id="antiquesRow"></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <span class="sec-title b">Base Items</span>
+        <span class="sec-count" id="baseCount"></span>
+      </div>
+      <div class="icon-grid" id="baseRow"></div>
+    </div>
+
+    <div class="section">
+      <div class="sec-head">
+        <span class="sec-title r">Souvenirs</span>
+        <span class="sec-count" id="souvenirCount"></span>
+      </div>
+      <div class="icon-grid" id="souvenirsRow"></div>
+    </div>
+  </section>
+
+  <aside class="right" id="detail">
+    <div class="empty">Select an antique or souvenir to view details.</div>
+  </aside>
+</div>
+
+<script>
+let D;
+let souvenirHeroCount = {};
+let selectedHero = null; // null = All
+let selectedItem = null;
+let routeIdx = 0;
+let historyStack = [];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const it = id => D.items[id] || { name: id, stats: [], builds_into: [] };
+const initials = n => esc(String(n).split(/\s+/).filter(w => /^[A-Za-z0-9]/.test(w)).slice(0, 2).map(w => w[0]).join("").toUpperCase());
+
+function heroObj(hid) {
+  return D.heroes.find(h => h.id === hid) || null;
+}
+
+function itemTile(id, extraClass = "", titleSuffix = "") {
+  const i = it(id);
+  const sel = selectedItem === id ? " sel" : "";
+  const title = esc(i.name + (i.cost ? ` (${i.cost.toLocaleString()}g)` : "") + titleSuffix);
+  const inner = i.icon
+    ? `<img src="${i.icon}" alt="${esc(i.name)}" loading="lazy">`
+    : `<div class="fb">${initials(i.name)}</div>`;
+  return `<button class="tile item${sel}${extraClass}" data-item="${id}" title="${title}">${inner}</button>`;
+}
+
+function collectBaseComponents(startIds) {
+  const seen = new Set();
+  const stack = [...startIds];
+  while (stack.length) {
+    const id = stack.pop();
+    const rec = it(id).recipe;
+    if (!rec || !rec.routes) continue;
+    for (const r of rec.routes) {
+      for (const c of r) {
+        if (!seen.has(c)) {
+          seen.add(c);
+          stack.push(c);
+        }
+      }
+    }
+  }
+  return seen;
+}
+
+function renderLeft() {
+  const q = $("#q").value.trim().toLowerCase();
+  const h = selectedHero ? heroObj(selectedHero) : null;
+
+  // Hero filter pill
+  const pill = $("#heroPill");
+  if (h) {
+    $("#heroPillName").textContent = h.name;
+    pill.classList.add("show");
+  } else {
+    pill.classList.remove("show");
+  }
+
+  // Row 1: Heroes (with "All" icon first)
+  const visibleHeroes = D.heroes.filter(x => !q || x.name.toLowerCase().includes(q));
+  let heroHtml = `<button class="tile hero all-tile${!selectedHero ? " sel" : ""}" data-hero="" title="All Heroes (show all antiques & souvenirs)">ALL</button>`;
+  heroHtml += visibleHeroes.map(x => {
+    const sel = selectedHero === x.id ? " sel" : "";
+    const inner = x.icon
+      ? `<img src="${x.icon}" alt="${esc(x.name)}" loading="lazy">`
+      : `<div class="fb">${initials(x.name)}</div>`;
+    return `<button class="tile hero${sel}" data-hero="${x.id}" title="${esc(x.name)}">${inner}</button>`;
+  }).join("");
+  $("#heroesRow").innerHTML = heroHtml;
+  $("#heroCount").textContent = `${visibleHeroes.length} / ${D.heroes.length}`;
+
+  // Row 2: Antiques
+  let antiqueIds = h
+    ? [...h.antiques]
+    : Object.keys(D.items).filter(id => D.items[id].antique);
+  antiqueIds = antiqueIds
+    .filter(id => !q || it(id).name.toLowerCase().includes(q))
+    .sort((a, b) => (it(b).cost || 0) - (it(a).cost || 0) || it(a).name.localeCompare(it(b).name));
+  $("#antiquesRow").innerHTML = antiqueIds.map(id => itemTile(id)).join("") || `<span style="color:var(--mute);font-size:12px">No matching antiques</span>`;
+  $("#antiqueCount").textContent = `${antiqueIds.length}`;
+
+  // Row 3: Base Items (all non-antique, non-relic items; or hero's item pool + antique crafting ingredients)
+  let baseIds;
+  if (h) {
+    const compSet = collectBaseComponents([...h.antiques, ...h.items]);
+    baseIds = [...new Set([...h.items, ...compSet])].filter(id => D.items[id] && !D.items[id].antique && !D.items[id].relic);
+  } else {
+    baseIds = Object.keys(D.items).filter(id => !D.items[id].antique && !D.items[id].relic);
+  }
+  baseIds = baseIds
+    .filter(id => !q || it(id).name.toLowerCase().includes(q))
+    .sort((a, b) => (it(b).cost || 0) - (it(a).cost || 0) || it(a).name.localeCompare(it(b).name));
+  $("#baseRow").innerHTML = baseIds.map(id => itemTile(id)).join("") || `<span style="color:var(--mute);font-size:12px">No matching base items</span>`;
+  $("#baseCount").textContent = `${baseIds.length}`;
+
+  // Row 4: Souvenirs
+  let souvEntries;
+  if (h) {
+    const core = h.souvenirs.map(id => ({ id, flex: false, excl: souvenirHeroCount[id] === 1 }));
+    core.sort((a, b) => Number(b.excl) - Number(a.excl));
+    const flex = (h.flex_souvenirs || []).filter(id => !h.souvenirs.includes(id)).map(id => ({ id, flex: true, excl: false }));
+    souvEntries = [...core, ...flex];
+  } else {
+    souvEntries = Object.keys(D.items)
+      .filter(id => D.items[id].relic)
+      .sort((a, b) => it(a).name.localeCompare(it(b).name))
+      .map(id => ({ id, flex: false, excl: false }));
+  }
+  souvEntries = souvEntries.filter(e => !q || it(e.id).name.toLowerCase().includes(q));
+  $("#souvenirsRow").innerHTML = souvEntries
+    .map(e => itemTile(
+      e.id,
+      (e.excl ? " excl" : "") + (e.flex ? " flex" : ""),
+      e.excl ? " — ★ Hero-Exclusive Souvenir" : (e.flex ? " — Flex Souvenir" : "")
+    ))
+    .join("") || `<span style="color:var(--mute);font-size:12px">No matching souvenirs</span>`;
+  const exclCount = h ? souvEntries.filter(e => e.excl).length : 0;
+  $("#souvenirCount").textContent = h && exclCount ? `★ ${exclCount} exclusive · ${souvEntries.length} total` : `${souvEntries.length}`;
+}
+
+function buildTreeHtml(id, isRoot = false, activeRoute = 0, seen = new Set()) {
+  const i = it(id);
+  const rec = !seen.has(id) ? i.recipe : null;
+  const nextSeen = new Set(seen);
+  nextSeen.add(id);
+
+  const img = i.icon
+    ? `<img src="${i.icon}" alt="${esc(i.name)}">`
+    : `<div class="t-fb">${initials(i.name)}</div>`;
+  const cost = i.cost ? `<span class="t-cost">${i.cost.toLocaleString()}</span>` : "";
+  const title = esc(i.name + (i.cost ? ` (${i.cost.toLocaleString()}g)` : ""));
+
+  let childrenHtml = "";
+  if (rec && rec.routes && rec.routes.length) {
+    const r = rec.routes[isRoot ? Math.min(activeRoute, rec.routes.length - 1) : 0];
+    const branches = r.map(cid => `<div class="t-branch">${buildTreeHtml(cid, false, 0, nextSeen)}</div>`);
+    if (rec.scroll > 0) {
+      branches.push(
+        `<div class="t-branch"><div class="t-node"><div class="t-card scroll" title="Recipe Scroll (${rec.scroll.toLocaleString()}g)"><img src="icons/recipe.png" alt="Recipe"><span class="t-cost">${rec.scroll.toLocaleString()}</span></div></div></div>`
+      );
+    }
+    childrenHtml = `<div class="t-children">${branches.join("")}</div>`;
+  }
+
+  return `<div class="t-node">
+    <button class="t-card${isRoot ? " root" : ""}" data-tree-item="${id}" title="${title}">${img}${cost}</button>
+    ${childrenHtml}
+  </div>`;
+}
+
+function renderDetail() {
+  const el = $("#detail");
+  if (!selectedItem || !D.items[selectedItem]) {
+    el.innerHTML = `<div class="empty">Select an antique or souvenir to view details.</div>`;
+    return;
+  }
+  const i = it(selectedItem);
+  let html = "";
+
+  if (historyStack.length) {
+    const prev = it(historyStack[historyStack.length - 1]);
+    html += `<button class="back-btn" id="backBtn">&larr; Back to ${esc(prev.name)}</button>`;
+  }
+
+  const ico = i.icon
+    ? `<img class="detail-ico" src="${i.icon}" alt="${esc(i.name)}">`
+    : `<div class="detail-ico">${initials(i.name)}</div>`;
+  const tag = i.antique
+    ? `<span class="tag a">Antique</span>`
+    : i.relic
+      ? `<span class="tag r">Souvenir</span>${souvenirHeroCount[selectedItem] === 1 ? `<span class="tag ex">★ Hero-Exclusive</span>` : ""}`
+      : `<span class="tag c">Base Item</span>`;
+
+  html += `<div class="detail-head">
+    ${ico}
+    <div class="detail-meta">
+      <h2 class="detail-name">${esc(i.name)}</h2>
+      <div class="detail-sub">
+        ${tag}
+        ${i.cost ? `<span class="cost">${i.cost.toLocaleString()}g</span>` : ""}
+      </div>
+    </div>
+  </div>`;
+
+  // Item Build Tree
+  if (i.recipe && i.recipe.routes && i.recipe.routes.length) {
+    html += `<div class="lbl">Build Tree</div>`;
+    if (i.recipe.routes.length > 1) {
+      html += `<div class="routes-bar">${i.recipe.routes.map((_, idx) =>
+        `<button class="route-btn${idx === routeIdx ? " on" : ""}" data-route="${idx}">Route ${idx + 1}</button>`
+      ).join("")}</div>`;
+    }
+    html += `<div class="tree-wrap"><div class="tree">${buildTreeHtml(selectedItem, true, routeIdx)}</div></div>`;
+  }
+
+  // Builds into
+  if (i.builds_into && i.builds_into.length) {
+    html += `<div class="lbl">Builds Into</div><div class="mini-row">${i.builds_into.map(bid => {
+      const b = it(bid);
+      const inner = b.icon ? `<img src="${b.icon}" alt="${esc(b.name)}">` : `<div class="fb">${initials(b.name)}</div>`;
+      return `<button class="mini-tile" data-tree-item="${bid}" title="${esc(b.name)}">${inner}</button>`;
+    }).join("")}</div>`;
+  }
+
+  // Stats
+  if (i.stats && i.stats.length) {
+    html += `<div class="lbl">Stats</div><ul class="stats">${i.stats.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+  }
+
+  // Description
+  if (i.desc) {
+    html += `<div class="lbl">Effect</div><div class="desc">${esc(i.desc)}</div>`;
+  }
+
+  // Heroes using this item
+  const hs = D.heroes.filter(x =>
+    x.antiques.includes(selectedItem) ||
+    x.items.includes(selectedItem) ||
+    x.souvenirs.includes(selectedItem) ||
+    (x.flex_souvenirs || []).includes(selectedItem)
+  );
+  if (hs.length) {
+    html += `<div class="lbl">Available On (${hs.length})</div><div class="mini-row">${hs.map(x => {
+      const inner = x.icon ? `<img src="${x.icon}" alt="${esc(x.name)}">` : `<div class="fb">${initials(x.name)}</div>`;
+      return `<button class="mini-tile hero" data-hero="${x.id}" title="${esc(x.name)}">${inner}</button>`;
+    }).join("")}</div>`;
+  }
+
+  if (i.lore) {
+    html += `<p class="lore">${esc(i.lore)}</p>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function selectItem(id, pushHistory = false) {
+  if (pushHistory && selectedItem && selectedItem !== id) {
+    historyStack.push(selectedItem);
+  } else if (!pushHistory) {
+    historyStack = [];
+  }
+  selectedItem = id;
+  routeIdx = 0;
+  renderLeft();
+  renderDetail();
+}
+
+document.addEventListener("click", e => {
+  const heroBtn = e.target.closest("[data-hero]");
+  if (heroBtn) {
+    const hid = heroBtn.dataset.hero || null;
+    selectedHero = (selectedHero === hid && hid !== null) ? null : hid;
+    renderLeft();
+    return;
+  }
+
+  if (e.target.closest("#clearHero")) {
+    selectedHero = null;
+    renderLeft();
+    return;
+  }
+
+  const itemBtn = e.target.closest("[data-item]");
+  if (itemBtn) {
+    selectItem(itemBtn.dataset.item, false);
+    return;
+  }
+
+  const treeBtn = e.target.closest("[data-tree-item]");
+  if (treeBtn) {
+    const targetId = treeBtn.dataset.treeItem;
+    if (targetId && targetId !== selectedItem) {
+      selectItem(targetId, true);
+    }
+    return;
+  }
+
+  const routeBtn = e.target.closest("[data-route]");
+  if (routeBtn) {
+    routeIdx = Number(routeBtn.dataset.route);
+    renderDetail();
+    return;
+  }
+
+  if (e.target.closest("#backBtn")) {
+    if (historyStack.length) {
+      selectedItem = historyStack.pop();
+      routeIdx = 0;
+      renderLeft();
+      renderDetail();
+    }
+  }
+});
+
+$("#q").addEventListener("input", renderLeft);
+
+fetch("data.json").then(r => r.json()).then(d => {
+  D = d;
+  souvenirHeroCount = {};
+  for (const h of D.heroes) {
+    for (const sid of new Set([...h.souvenirs, ...(h.flex_souvenirs || [])])) {
+      souvenirHeroCount[sid] = (souvenirHeroCount[sid] || 0) + 1;
+    }
+  }
+  // Default selection: Telescope (multi-level antique build tree) or first antique
+  selectedItem = D.items["item_dc_telescope"] ? "item_dc_telescope" : Object.keys(D.items).find(id => D.items[id].antique);
+  renderLeft();
+  renderDetail();
+});
+</script>
+</body>
+</html>
