@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Midway of Madness</title>
 <style>
   :root {
@@ -19,6 +19,7 @@
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, sans-serif; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   .layout { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
 
@@ -321,22 +322,223 @@
   .mini-tile .fb { width: 100%; height: 100%; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--mute); }
   .disclaimer { font-size: 11px; color: var(--mute); opacity: .75; margin-top: 4px; }
 
+  /* Mobile-only UI (hidden on desktop) */
+  .mobile-tabs { display: none; }
+  .sheet-backdrop { display: none; }
+  .sheet-bar { display: none; }
+
   @media (max-width: 860px) {
-    .layout { flex-direction: column; height: auto; overflow: visible; }
-    .left, .right { width: 100%; height: auto; overflow: visible; border-right: none; }
-    .right { border-top: 1px solid var(--line); }
+    html, body { height: auto; min-height: 100%; }
+    body.sheet-open { overflow: hidden; }
+    .layout { flex-direction: column; height: auto; width: 100%; overflow: visible; }
+    .left {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      border-right: none;
+      padding: 0 12px calc(24px + env(safe-area-inset-bottom));
+      gap: 10px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      padding: 10px 0 8px;
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+    }
+    .topbar h1 { font-size: 15px; }
+    .topbar input {
+      min-width: 0;
+      max-width: none;
+      width: 100%;
+      order: 3;
+      flex-basis: 100%;
+      font-size: 16px;
+      min-height: 38px;
+      padding: 7px 11px;
+    }
+    .filter-pill { margin-left: auto; font-size: 12px; padding: 4px 10px; }
+    .filter-pill button { font-size: 16px; padding: 0 2px; }
+
+    .section { padding: 10px; }
+    .sec-head { margin-bottom: 8px; }
+
+    /* Multi-row responsive heroes grid */
+    #heroesRow {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+      gap: 5px;
+    }
+    #heroesRow .tile.hero {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      min-height: 36px;
+    }
+
+    /* Mobile category segmented tabs */
+    .mobile-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 5px;
+    }
+    .m-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--mute);
+      font-size: 12px;
+      font-weight: 600;
+      min-height: 38px;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .m-tab .m-cnt {
+      font-size: 10px;
+      opacity: .8;
+      background: var(--panel2);
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+    .m-tab.on {
+      background: var(--panel2);
+      border-color: var(--gold);
+      color: var(--text);
+    }
+    .m-tab[data-mcat="antiques"].on { border-color: var(--antique); color: var(--antique); }
+    .m-tab[data-mcat="base"].on { border-color: var(--gold); color: var(--gold); }
+    .m-tab[data-mcat="souvenirs"].on { border-color: var(--relic); color: var(--relic); }
+
+    /* Show only active item category on mobile */
+    .left[data-mobile-cat="antiques"] .sec-cat:not([data-cat="antiques"]),
+    .left[data-mobile-cat="base"] .sec-cat:not([data-cat="base"]),
+    .left[data-mobile-cat="souvenirs"] .sec-cat:not([data-cat="souvenirs"]) {
+      display: none;
+    }
+
+    /* Edge-to-edge responsive item icon grid */
+    .sec-cat .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+      gap: 6px;
+    }
+    .sec-cat .tile.item {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      min-height: 44px;
+    }
+
+    /* Slide-up bottom sheet for details */
+    .sheet-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(6, 4, 10, .68);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .right {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: 85dvh;
+      max-height: 85dvh;
+      z-index: 30;
+      border-top: 1px solid var(--line-bright);
+      border-radius: 16px 16px 0 0;
+      padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transform: translateY(100%);
+      transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, .55);
+    }
+    .right.open { transform: translateY(0); }
+
+    .sheet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #15111d;
+      padding: 10px 0 8px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--line-bright);
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    .sheet-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mute);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      padding-top: 4px;
+    }
+    .sheet-close {
+      background: var(--panel2);
+      border: 1px solid var(--line-bright);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .back-btn, .route-btn { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+    .tree-wrap { -webkit-overflow-scrolling: touch; }
+  }
+
+  @media (max-width: 480px) {
+    .t-card { min-width: 38px; padding: 2px; }
+    .t-card img, .t-card .t-fb { width: 38px; height: 28px; }
+    .t-branch { padding: 7px 3px 0; }
   }
 </style>
 </head>
 <body>
 <div class="layout">
-  <section class="left">
+  <section class="left" id="leftPane" data-mobile-cat="antiques">
     <div class="topbar">
       <h1>Midway of Madness</h1>
-      <input id="q" placeholder="Filter by name…">
+      <input id="q" type="search" placeholder="Filter by name…">
       <span class="filter-pill" id="heroPill">
         <span id="heroPillName"></span>
-        <button id="clearHero" title="Show all heroes">&times;</button>
+        <button id="clearHero" title="Show all heroes" aria-label="Show all heroes">&times;</button>
       </span>
     </div>
 
@@ -348,7 +550,13 @@
       <div class="icon-grid" id="heroesRow"></div>
     </div>
 
-    <div class="section">
+    <div class="mobile-tabs" role="tablist" aria-label="Item categories">
+      <button class="m-tab on" data-mcat="antiques" role="tab" aria-selected="true">Antiques <span class="m-cnt" id="mAntCount">0</span></button>
+      <button class="m-tab" data-mcat="base" role="tab" aria-selected="false">Base <span class="m-cnt" id="mBaseCount">0</span></button>
+      <button class="m-tab" data-mcat="souvenirs" role="tab" aria-selected="false">Souvenirs <span class="m-cnt" id="mSouvCount">0</span></button>
+    </div>
+
+    <div class="section sec-cat" data-cat="antiques">
       <div class="sec-head">
         <span class="sec-title a">Antiques</span>
         <span class="sec-count" id="antiqueCount"></span>
@@ -356,7 +564,7 @@
       <div class="icon-grid" id="antiquesRow"></div>
     </div>
 
-    <div class="section">
+    <div class="section sec-cat" data-cat="base">
       <div class="sec-head">
         <span class="sec-title b">Base Items</span>
         <span class="sec-count" id="baseCount"></span>
@@ -364,7 +572,7 @@
       <div class="icon-grid" id="baseRow"></div>
     </div>
 
-    <div class="section">
+    <div class="section sec-cat" data-cat="souvenirs">
       <div class="sec-head">
         <span class="sec-title r">Souvenirs</span>
         <span class="sec-count" id="souvenirCount"></span>
@@ -377,8 +585,16 @@
     </div>
   </section>
 
-  <aside class="right" id="detail">
-    <div class="empty">Select an antique or souvenir to view details.</div>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <aside class="right" id="detail" aria-label="Item details">
+    <div class="sheet-bar">
+      <div class="sheet-handle"></div>
+      <span class="sheet-title">Item Details</span>
+      <button class="sheet-close" id="sheetClose" aria-label="Close details">&times;</button>
+    </div>
+    <div id="detailBody">
+      <div class="empty">Select an antique or souvenir to view details.</div>
+    </div>
   </aside>
 </div>
 
@@ -389,6 +605,33 @@ let selectedHero = null; // null = All
 let selectedItem = null;
 let routeIdx = 0;
 let historyStack = [];
+let mobileCat = "antiques";
+
+const mobileMQ = window.matchMedia("(max-width: 860px)");
+const isMobile = () => mobileMQ.matches;
+
+function openSheet() {
+  if (!isMobile()) return;
+  $("#detail").classList.add("open");
+  $("#sheetBackdrop").classList.add("open");
+  document.body.classList.add("sheet-open");
+}
+
+function closeSheet() {
+  $("#detail").classList.remove("open");
+  $("#sheetBackdrop").classList.remove("open");
+  document.body.classList.remove("sheet-open");
+}
+
+function setMobileCat(cat) {
+  mobileCat = cat;
+  $("#leftPane").dataset.mobileCat = cat;
+  document.querySelectorAll(".m-tab").forEach(btn => {
+    const on = btn.dataset.mcat === cat;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-selected", String(on));
+  });
+}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -463,6 +706,7 @@ function renderLeft() {
     .sort((a, b) => (it(b).cost || 0) - (it(a).cost || 0) || it(a).name.localeCompare(it(b).name));
   $("#antiquesRow").innerHTML = antiqueIds.map(id => itemTile(id)).join("") || `<span style="color:var(--mute);font-size:12px">No matching antiques</span>`;
   $("#antiqueCount").textContent = `${antiqueIds.length}`;
+  $("#mAntCount").textContent = `${antiqueIds.length}`;
 
   // Row 3: Base Items (all non-antique, non-relic items; or hero's item pool + antique crafting ingredients)
   let baseIds;
@@ -477,6 +721,7 @@ function renderLeft() {
     .sort((a, b) => (it(b).cost || 0) - (it(a).cost || 0) || it(a).name.localeCompare(it(b).name));
   $("#baseRow").innerHTML = baseIds.map(id => itemTile(id)).join("") || `<span style="color:var(--mute);font-size:12px">No matching base items</span>`;
   $("#baseCount").textContent = `${baseIds.length}`;
+  $("#mBaseCount").textContent = `${baseIds.length}`;
 
   // Row 4: Souvenirs
   let souvEntries;
@@ -501,6 +746,7 @@ function renderLeft() {
     .join("") || `<span style="color:var(--mute);font-size:12px">No matching souvenirs</span>`;
   const exclCount = h ? souvEntries.filter(e => e.excl).length : 0;
   $("#souvenirCount").textContent = h && exclCount ? `★ ${exclCount} exclusive · ${souvEntries.length} total` : `${souvEntries.length}`;
+  $("#mSouvCount").textContent = `${souvEntries.length}`;
 }
 
 function buildTreeHtml(id, isRoot = false, activeRoute = 0, seen = new Set()) {
@@ -545,7 +791,7 @@ function formatDesc(text) {
 }
 
 function renderDetail() {
-  const el = $("#detail");
+  const el = $("#detailBody");
   if (!selectedItem || !D.items[selectedItem]) {
     el.innerHTML = `<div class="empty">Select an antique or souvenir to view details.</div>`;
     return;
@@ -627,9 +873,16 @@ function renderDetail() {
   }
 
   el.innerHTML = html;
+  $("#detail").scrollTop = 0;
+
+  // Center wide build trees horizontally so the root antique starts centered
+  const tw = el.querySelector(".tree-wrap");
+  if (tw && tw.scrollWidth > tw.clientWidth) {
+    tw.scrollLeft = (tw.scrollWidth - tw.clientWidth) / 2;
+  }
 }
 
-function selectItem(id, pushHistory = false) {
+function selectItem(id, pushHistory = false, showSheet = true) {
   if (pushHistory && selectedItem && selectedItem !== id) {
     historyStack.push(selectedItem);
   } else if (!pushHistory) {
@@ -639,14 +892,27 @@ function selectItem(id, pushHistory = false) {
   routeIdx = 0;
   renderLeft();
   renderDetail();
+  if (showSheet) openSheet();
 }
 
 document.addEventListener("click", e => {
+  if (e.target.closest("#sheetClose") || e.target.id === "sheetBackdrop") {
+    closeSheet();
+    return;
+  }
+
+  const mTab = e.target.closest("[data-mcat]");
+  if (mTab) {
+    setMobileCat(mTab.dataset.mcat);
+    return;
+  }
+
   const heroBtn = e.target.closest("[data-hero]");
   if (heroBtn) {
     const hid = heroBtn.dataset.hero || null;
     selectedHero = (selectedHero === hid && hid !== null) ? null : hid;
     renderLeft();
+    if (heroBtn.closest("#detail")) closeSheet();
     return;
   }
 
@@ -658,7 +924,7 @@ document.addEventListener("click", e => {
 
   const itemBtn = e.target.closest("[data-item]");
   if (itemBtn) {
-    selectItem(itemBtn.dataset.item, false);
+    selectItem(itemBtn.dataset.item, false, true);
     return;
   }
 
@@ -666,7 +932,7 @@ document.addEventListener("click", e => {
   if (treeBtn) {
     const targetId = treeBtn.dataset.treeItem;
     if (targetId && targetId !== selectedItem) {
-      selectItem(targetId, true);
+      selectItem(targetId, true, true);
     }
     return;
   }
@@ -688,6 +954,14 @@ document.addEventListener("click", e => {
   }
 });
 
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeSheet();
+});
+
+mobileMQ.addEventListener("change", () => {
+  if (!isMobile()) closeSheet();
+});
+
 $("#q").addEventListener("input", renderLeft);
 
 fetch("data.json").then(r => r.json()).then(d => {
@@ -699,6 +973,7 @@ fetch("data.json").then(r => r.json()).then(d => {
     }
   }
   // Default selection: Telescope (multi-level antique build tree) or first antique
+  // On mobile, keep the browse view visible first until an item is tapped
   selectedItem = D.items["item_dc_telescope"] ? "item_dc_telescope" : Object.keys(D.items).find(id => D.items[id].antique);
   renderLeft();
   renderDetail();
