@@ -503,10 +503,11 @@ def build_site_data(files):
             m = re.search(r'<script id="images" type="application/json">(.*?)</script>', html, re.S)
             bmap = json.loads(m.group(1)) if m else {}
             for iid in missing_before_balagan:
+                no_item = re.sub(r"^item_", "", iid)
                 short = re.sub(r"^item_(dc_)?", "", iid)
-                rel = bmap.get(f"s:{iid}") or bmap.get(f"i:{short}")
+                rel = bmap.get(f"s:{iid}") or bmap.get(f"i:{no_item}") or bmap.get(f"i:{short}")
                 if rel:
-                    if out_items[iid]["relic"]:
+                    if out_items[iid]["relic"] or out_items[iid]["antique"]:
                         jobs[iid] = [BALAGAN_BASE + rel] + jobs[iid]
                     else:
                         jobs[iid] = jobs[iid] + [BALAGAN_BASE + rel]
