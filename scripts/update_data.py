@@ -310,8 +310,14 @@ def pretty(item_id):
 def clean(text):
     if not text:
         return ""
+    text = re.sub(r"\s*<h1[^>]*>\s*", "\n\n", text, flags=re.I)
+    text = re.sub(r"\s*</h1>\s*", "\n", text, flags=re.I)
     text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
-    return re.sub(r"<[^>]+>", "", text).strip()
+    text = re.sub(r"<[^>]+>", "", text)
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n[ \t]+", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
 
 
 def existing_icon(key):

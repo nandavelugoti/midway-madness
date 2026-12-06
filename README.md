@@ -35,3 +35,7 @@ Optional flags:
 - `index.html`, `data.json`, `icons/` — static GitHub Pages site
 - `midway_of_madness_raw.json` — full raw KV1/KV3 dump of the event files
 - `scripts/update_data.py` — one-command updater for raw data, `data.json`, and `icons/`
+
+## Disclaimer
+
+This project (code, data-extraction scripts, and UI) was generated with AI using **Antigravity** (powered by **Claude Opus 5.5** and **Gemini 4 Neon**). Dota 2 game data and assets belong to Valve Corporation.

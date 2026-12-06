@@ -205,7 +205,10 @@
   }
   ul.stats { margin: 0; padding-left: 16px; color: var(--text); }
   ul.stats li { margin: 2px 0; }
-  .desc { color: #c7bfd6; white-space: pre-line; margin: 8px 0 0; }
+  .desc { color: #c7bfd6; margin: 8px 0 0; }
+  .desc p { margin: 0 0 6px; }
+  .desc .ab-head { color: var(--gold); font-weight: 700; margin: 10px 0 3px; }
+  .desc .ab-head:first-child { margin-top: 0; }
   .lore { color: #7e7494; font-style: italic; font-size: 12px; margin-top: 12px; }
 
   /* Build Tree */
@@ -316,6 +319,7 @@
   .mini-tile:hover { border-color: var(--gold); }
   .mini-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .mini-tile .fb { width: 100%; height: 100%; display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--mute); }
+  .disclaimer { font-size: 11px; color: var(--mute); opacity: .75; margin-top: 4px; }
 
   @media (max-width: 860px) {
     .layout { flex-direction: column; height: auto; overflow: visible; }
@@ -366,6 +370,10 @@
         <span class="sec-count" id="souvenirCount"></span>
       </div>
       <div class="icon-grid" id="souvenirsRow"></div>
+    </div>
+
+    <div class="disclaimer">
+      Disclaimer: This project was generated with AI using Antigravity (Claude Opus 5.5 &amp; Gemini 4 Neon). Dota 2 assets belong to Valve.
     </div>
   </section>
 
@@ -525,6 +533,17 @@ function buildTreeHtml(id, isRoot = false, activeRoute = 0, seen = new Set()) {
   </div>`;
 }
 
+function formatDesc(text) {
+  return text.split("\n").map(line => {
+    const t = line.trim();
+    if (!t) return "";
+    if (/^(Active|Passive|Use|Toggle|Upgrade)\s*:/i.test(t)) {
+      return `<div class="ab-head">${esc(t)}</div>`;
+    }
+    return `<p>${esc(t)}</p>`;
+  }).join("");
+}
+
 function renderDetail() {
   const el = $("#detail");
   if (!selectedItem || !D.items[selectedItem]) {
@@ -586,7 +605,7 @@ function renderDetail() {
 
   // Description
   if (i.desc) {
-    html += `<div class="lbl">Effect</div><div class="desc">${esc(i.desc)}</div>`;
+    html += `<div class="lbl">Effect</div><div class="desc">${formatDesc(i.desc)}</div>`;
   }
 
   // Heroes using this item
